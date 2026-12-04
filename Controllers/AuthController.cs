@@ -1,3 +1,5 @@
+﻿using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using AgriConnect.DTOs;
 using AgriConnect.IServices;
 using Microsoft.AspNetCore.Authorization;
@@ -17,32 +19,29 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("register")]
-    public async Task<IActionResult> Register(RegisterOfficerDto dto)
+    public async Task<IActionResult> Register([FromBody] RegisterOfficerDto dto)
     {
         var result = await _authService.RegisterAsync(dto);
-        if (result == null)
-            return Conflict(new { message = "Email already registered" });
         return Ok(result);
     }
 
     [HttpPost("login")]
-    public async Task<IActionResult> Login(LoginDto dto)
+    public async Task<IActionResult> Login([FromBody] LoginDto dto)
     {
         var result = await _authService.LoginAsync(dto);
-        if (result == null)
-            return Unauthorized(new { message = "Invalid email or password" });
+        if (result is null) return Unauthorized(new { message = "Invalid credentials" });
         return Ok(result);
     }
 
-    [Authorize(Roles = "Officer")]
+    [Authorize]
     [HttpGet("me")]
     public IActionResult Me()
     {
-        return Ok(new
-        {
-            Id = User.FindFirst("id")?.Value,
-            Name = User.FindFirst("name")?.Value,
-            Email = User.FindFirst("email")?.Value
-        });
+        var id = User.FindFirstValue("id") ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var name = User.FindFirstValue("name") ?? User.FindFirstValue(ClaimTypes.Name);
+        var email = User.FindFirstValue("email") ?? User.FindFirstValue(ClaimTypes.Email);
+        var role = User.FindFirstValue("role") ?? User.FindFirstValue(ClaimTypes.Role);
+
+        return Ok(new { id, name, email, role });
     }
 }
