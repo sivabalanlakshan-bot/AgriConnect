@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/OfficerService/">
+    <Project Path="OfficerService/AgriConnect.csproj" />
+  </Folder>
+</Solution>
