@@ -16,7 +16,6 @@ public class AuthController : ControllerBase
         _authService = authService;
     }
 
-    // Ippo test-ku open. Real system-la first admin-ku mattum / seed data-va maathanum.
     [HttpPost("register")]
     public async Task<IActionResult> Register(RegisterAdminDto dto)
     {

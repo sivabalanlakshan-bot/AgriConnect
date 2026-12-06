@@ -10,7 +10,7 @@ public enum UserRole
 public class ManagedUser
 {
     public int Id { get; set; }
-    public int ExternalUserId { get; set; }   // Farmer/Supplier/Officer service-oda user ID
+    public int ExternalUserId { get; set; }
     public string FullName { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     public UserRole Role { get; set; }
