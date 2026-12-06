@@ -17,8 +17,6 @@ public class MonitoringController : ControllerBase
         _service = service;
     }
 
-    // Vera services (Farmer/Supplier/Officer) intha endpoint-ah call panni activity log pannum.
-    // Ippo test-ku open. Later service key vechi secure pannanum.
     [AllowAnonymous]
     [HttpPost("activity")]
     public async Task<IActionResult> LogActivity(CreateActivityLogDto dto)
@@ -33,7 +31,6 @@ public class MonitoringController : ControllerBase
         return Ok(await _service.GetActivitiesAsync(serviceName, limit));
     }
 
-    // Supply transaction record panna (Supplier/Farmer service call pannum). Ippo test-ku open.
     [AllowAnonymous]
     [HttpPost("transactions")]
     public async Task<IActionResult> RecordTransaction(CreateTransactionDto dto)

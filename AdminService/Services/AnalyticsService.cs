@@ -19,7 +19,6 @@ public class AnalyticsService : IAnalyticsService
     {
         var summary = new AnalyticsSummaryDto();
 
-        // Ella roles-um 0-oda start aagum, apram real counts
         foreach (var role in Enum.GetValues<UserRole>())
             summary.UsersByRole[role.ToString()] = 0;
 

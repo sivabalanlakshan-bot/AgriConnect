@@ -19,7 +19,6 @@ public class VerificationController : ControllerBase
 
     private int OfficerId => int.Parse(User.FindFirst("id")!.Value);
 
-    // Farmer Service intha endpoint-ah call pannum (ippo test-ku open-ah vechirukkom)
     [AllowAnonymous]
     [HttpPost]
     public async Task<IActionResult> Create(CreateVerificationRequestDto dto)
