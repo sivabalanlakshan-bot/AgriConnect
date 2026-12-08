@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgriConnect Client</title>
+<style>
+:root{--bg:#eef3ee;--sf:#fff;--ink:#14261a;--mu:#5b6b60;--ln:#d3ddd4;--br:#1f5a33;--bi:#fff;--ac:#f2b632;--bad:#b3261e}
+body[data-role="admin"]{--bg:#edf2f4;--ink:#13262e;--ln:#d1dde2;--br:#1d5568;--ac:#e8913a}
+@media(prefers-color-scheme:dark){:root{--bg:#101713;--sf:#17211b;--ink:#e8efe9;--mu:#9fb0a5;--ln:#2a3a2f;--br:#6fc88a;--bi:#0c130f}body[data-role="admin"]{--bg:#0f1618;--sf:#162226;--br:#7cc4da}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3{font-family:Georgia,serif;margin:0 0 12px}
+header{border-bottom:1px solid var(--ln);background:var(--sf)}
+.w{max-width:1040px;margin:0 auto;padding:0 20px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}
+.logo{font:700 1.1rem Georgia,serif}
+nav{display:flex;gap:6px;flex-wrap:wrap;padding:14px 0}
+button,.btn{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--br);background:var(--br);color:var(--bi);padding:8px 14px;font-weight:600}
+button.ghost{background:var(--sf);color:var(--ink);border-color:var(--ln)}
+button.on{background:var(--br);color:var(--bi);border-color:var(--br)}
+button.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:18px;margin-bottom:18px}
+.login{max-width:440px;margin:40px auto}
+label{display:block;font-size:.85rem;color:var(--mu);margin:10px 0 4px}
+input,select{width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--ln);background:var(--bg);color:var(--ink);font:inherit}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:18px}
+.stat{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:14px}
+.stat b{display:block;font:700 1.8rem Georgia,serif}.stat span{color:var(--mu);font-size:.85rem}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:560px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--ln);vertical-align:middle}th{color:var(--mu);font-size:.82rem}
+.tag{border:1px solid var(--ln);border-radius:99px;padding:1px 10px;font-size:.8rem;white-space:nowrap}
+.tag.Approved,.tag.Completed,.tag.on{border-color:#2e9d4f;color:#2e9d4f}.tag.Rejected,.tag.Cancelled,.tag.off{border-color:var(--bad);color:var(--bad)}.tag.Pending{border-color:var(--ac)}
+.mu{color:var(--mu)}.acts{display:flex;gap:6px;align-items:center}.acts input{min-width:110px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;display:none;max-width:90vw}
+</style>
+</head>
+<body data-role="officer">
+<header><div class="w bar"><div class="logo">AgriConnect Client</div><div id="who" class="mu"></div></div></header>
+<main class="w" id="app"></main>
+<div id="toast" role="status"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const when=v=>v?new Date(v).toLocaleString():"";
+const cfg=Object.assign({officer:"http://localhost:5190",admin:"http://localhost:5290"},JSON.parse(localStorage.getItem("agri.cfg")||"{}"));
+const S={role:"officer",token:null,name:"",tab:null,filter:"Pending",reg:false};
+let toastTimer;
+function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display="none",3500)}
+async function api(path,method="GET",body){
+  const h={"Content-Type":"application/json"};if(S.token)h.Authorization="Bearer "+S.token;
+  let res;try{res=await fetch(cfg[S.role]+path,{method,headers:h,body:body?JSON.stringify(body):undefined})}
+  catch{throw new Error("Cannot reach "+cfg[S.role]+". Is the service running, and is CORS enabled?")}
+  const text=await res.text();let data=null;try{data=text?JSON.parse(text):null}catch{}
+  if(res.status===401)throw new Error("Session expired. Please sign in again.");
+  if(!res.ok)throw new Error((data&&data.message)||(data&&data.title)||"Request failed ("+res.status+")");
+  return data;
+}
+const stat=(l,v)=>`<div class="stat"><b>${esc(v)}</b><span>${esc(l)}</span></div>`;
+const tag=v=>`<span class="tag ${esc(v)}">${esc(v)}</span>`;
+const table=(h,rows)=>rows.length?`<div class="tw"><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`:`<p class="mu">Nothing here yet.</p>`;
+const field=(n,l,t="text",extra="")=>`<div><label for="f-${n}">${l}</label><input id="f-${n}" name="${n}" type="${t}" required ${extra}></div>`;
+const pick=(n,l,opts)=>`<div><label for="f-${n}">${l}</label><select id="f-${n}" name="${n}">${opts.map(o=>`<option>${o}</option>`).join("")}</select></div>`;
+const vals=f=>Object.fromEntries(new FormData(f).entries());
+
+const VIEWS={
+officer:{
+ overview:async()=>{const d=await api("/api/dashboard");return `<div class="stats">${stat("Pending requests",d.pendingRequests)}${stat("Approved by me",d.approvedByMe)}${stat("Rejected by me",d.rejectedByMe)}${stat("My compliance reports",d.myComplianceReports)}${stat("My recommendations",d.myRecommendations)}</div>`},
+ requests:async()=>{
+  const q=S.filter==="All"?"":"?status="+S.filter;const list=await api("/api/verification"+q);
+  const rows=list.map(r=>[r.id,r.farmerId,esc(r.cropType),r.quantity,tag(r.status),r.status==="Pending"?`<div class="acts"><input id="rm-${r.id}" placeholder="Remarks" aria-label="Remarks"><button data-do="approve" data-id="${r.id}">Approve</button><button class="bad" data-do="reject" data-id="${r.id}">Reject</button></div>`:esc(r.remarks||"")]);
+  return `<div class="card"><div class="row"><div><label for="flt">Show</label><select id="flt">${["Pending","Approved","Rejected","All"].map(o=>`<option ${o===S.filter?"selected":""}>${o}</option>`).join("")}</select></div></div><h3 style="margin-top:16px">Supply requests</h3>${table(["ID","Farmer","Crop","Qty","Status","Review"],rows)}</div>
+  <form class="card" data-act="newRequest"><h3>Add a sample request</h3><p class="mu">Farmer Service will send these in the real flow. Use this to prepare demo data.</p><div class="row">${field("supplyRequestId","Supply request ID","number")}${field("farmerId","Farmer ID","number")}${field("cropType","Crop")}${field("quantity","Quantity","number","step=any min=0.01")}<button>Add request</button></div></form>`},
+ compliance:async()=>{const list=await api("/api/compliance");
+  return `<form class="card" data-act="newReport"><h3>New compliance report</h3><div class="row">${field("supplierId","Supplier ID","number")}${field("title","Title")}${field("findings","Findings")}${pick("isCompliant","Result",["Compliant","Not compliant"])}<button>Save report</button></div></form>
+  <div class="card"><h3>Reports</h3>${table(["ID","Supplier","Title","Findings","Result","Date"],list.map(r=>[r.id,r.supplierId,esc(r.title),esc(r.findings),r.isCompliant?tag("Approved").replace("Approved","Compliant"):tag("Rejected").replace("Rejected","Not compliant"),when(r.createdAt)]))}</div>`},
+ advice:async()=>{const list=await api("/api/recommendation/mine");
+  return `<form class="card" data-act="newAdvice"><h3>Send advice to a farmer</h3><div class="row">${field("farmerId","Farmer ID","number")}${field("message","Message")}<button>Send</button></div></form>
+  <div class="card"><h3>My recommendations</h3>${table(["ID","Farmer","Message","Date"],list.map(r=>[r.id,r.farmerId,esc(r.message),when(r.createdAt)]))}</div>`}
+},
+admin:{
+ overview:async()=>{const[d,a]=await Promise.all([api("/api/dashboard"),api("/api/analytics/summary")]);
+  const kv=o=>Object.entries(o).map(([k,v])=>`<li>${esc(k)}: <b>${esc(v)}</b></li>`).join("");
+  return `<div class="stats">${stat("Total users",d.totalUsers)}${stat("Active users",d.activeUsers)}${stat("Transactions",d.totalTransactions)}${stat("Completed value",Number(d.completedTransactionValue).toLocaleString())}${stat("Activity (7 days)",d.activityLast7Days)}</div>
+  <div class="card"><h3>Analytics</h3><div class="row"><div><b>Users by role</b><ul>${kv(a.usersByRole)}</ul></div><div><b>Transactions by status</b><ul>${kv(a.transactionsByStatus)}</ul></div><div><b>Activity by service</b><ul>${kv(a.activityByService)||"<li class=mu>None yet</li>"}</ul></div></div></div>
+  <div class="card"><h3>Recent activity</h3>${table(["Service","Action","By","Details","When"],d.recentActivities.map(x=>[esc(x.serviceName),esc(x.action),esc(x.performedBy),esc(x.details),when(x.createdAt)]))}</div>`},
+ users:async()=>{const list=await api("/api/users");
+  return `<form class="card" data-act="newUser"><h3>Add a user</h3><div class="row">${field("externalUserId","User ID in their service","number")}${field("fullName","Full name")}${field("email","Email","email")}${pick("role","Role",["Farmer","Supplier","Officer"])}<button>Add user</button></div></form>
+  <div class="card"><h3>Users</h3>${table(["ID","Name","Email","Role","Status","Action"],list.map(u=>[u.id,esc(u.fullName),esc(u.email),esc(u.role),tag(u.isActive?"Active":"Inactive").replace('class="tag Active"',`class="tag ${u.isActive?"on":"off"}"`).replace('class="tag Inactive"','class="tag off"'),`<button class="ghost" data-do="${u.isActive?"deactivate":"activate"}" data-id="${u.id}">${u.isActive?"Deactivate":"Activate"}</button>`]))}</div>`},
+ transactions:async()=>{const list=await api("/api/monitoring/transactions");
+  return `<form class="card" data-act="newTx"><h3>Record a transaction</h3><div class="row">${field("supplyRequestId","Supply request ID","number")}${field("farmerId","Farmer ID","number")}${field("supplierId","Supplier ID","number")}${field("amount","Amount","number","step=any min=0.01")}<button>Record</button></div></form>
+  <div class="card"><h3>Transactions</h3>${table(["ID","Request","Farmer","Supplier","Amount","Status","Change status"],list.map(t=>[t.id,t.supplyRequestId,t.farmerId,t.supplierId,Number(t.amount).toLocaleString(),tag(t.status),`<select data-tx="${t.id}" aria-label="Status">${["Pending","Completed","Cancelled"].map(o=>`<option ${o===t.status?"selected":""}>${o}</option>`).join("")}</select>`]))}</div>`},
+ activity:async()=>{const list=await api("/api/monitoring/activity?limit=100");
+  return `<div class="card"><h3>Platform activity</h3>${table(["Service","Action","By","Details","When"],list.map(x=>[esc(x.serviceName),esc(x.action),esc(x.performedBy),esc(x.details),when(x.createdAt)]))}</div>`}
+}};
+const LABELS={overview:"Overview",requests:"Requests",compliance:"Compliance",advice:"Advice",users:"Users",transactions:"Transactions",activity:"Activity"};
+
+async function show(){
+  const tabs=Object.keys(VIEWS[S.role]);if(!tabs.includes(S.tab))S.tab=tabs[0];
+  $("#who").innerHTML=`${esc(S.name)} (${esc(S.role)}) <button class="ghost" id="out">Sign out</button>`;
+  $("#app").innerHTML=`<nav>${tabs.map(t=>`<button class="${t===S.tab?"on":"ghost"}" data-tab="${t}">${LABELS[t]}</button>`).join("")}</nav><div id="view"><p class="mu">Loading...</p></div>`;
+  try{$("#view").innerHTML=await VIEWS[S.role][S.tab]()}catch(e){$("#view").innerHTML=`<div class="card"><b>Could not load.</b> <span class="mu">${esc(e.message)}</span></div>`}
+}
+function login(){
+  document.body.dataset.role=S.role;$("#who").textContent="";
+  const o=S.role==="officer";
+  $("#app").innerHTML=`<form class="card login" data-act="login"><h2>Sign in</h2>
+  <div class="acts"><button type="button" class="${o?"on":"ghost"}" data-role="officer">Officer</button><button type="button" class="${o?"ghost":"on"}" data-role="admin">Admin</button></div>
+  ${S.reg?field("fullName","Full name"):""}${S.reg&&o?field("region","Region"):""}${field("email","Email","email")}${field("password","Password","password","minlength=6")}
+  <label for="f-api">Service address</label><input id="f-api" name="api" value="${esc(cfg[S.role])}" required>
+  <div class="acts" style="margin-top:14px"><button>${S.reg?"Create account":"Sign in"}</button><button type="button" class="ghost" data-do="toggleReg">${S.reg?"I have an account":"Create account"}</button></div></form>`;
+}
+const ACT={
+ async login(v){
+  cfg[S.role]=v.api.replace(/\/$/,"");localStorage.setItem("agri.cfg",JSON.stringify(cfg));
+  const body={email:v.email,password:v.password};if(S.reg){body.fullName=v.fullName;if(S.role==="officer")body.region=v.region}
+  const r=await api(S.reg?"/api/auth/register":"/api/auth/login","POST",body);
+  S.token=r.token;S.name=r.fullName;S.tab=null;S.reg=false;show()},
+ async newRequest(v){await api("/api/verification","POST",{supplyRequestId:+v.supplyRequestId,farmerId:+v.farmerId,cropType:v.cropType,quantity:+v.quantity});toast("Request added");show()},
+ async newReport(v){await api("/api/compliance","POST",{supplierId:+v.supplierId,title:v.title,findings:v.findings,isCompliant:v.isCompliant==="Compliant"});toast("Report saved");show()},
+ async newAdvice(v){await api("/api/recommendation","POST",{farmerId:+v.farmerId,message:v.message});toast("Advice sent");show()},
+ async newUser(v){await api("/api/users","POST",{externalUserId:+v.externalUserId,fullName:v.fullName,email:v.email,role:v.role});toast("User added");show()},
+ async newTx(v){await api("/api/monitoring/transactions","POST",{supplyRequestId:+v.supplyRequestId,farmerId:+v.farmerId,supplierId:+v.supplierId,amount:+v.amount});toast("Transaction recorded");show()}
+};
+const DO={
+ async approve(id){await api(`/api/verification/${id}/approve`,"PUT",{remarks:$("#rm-"+id).value});toast("Approved");show()},
+ async reject(id){const r=$("#rm-"+id).value.trim();if(!r){toast("Add remarks before rejecting");return}await api(`/api/verification/${id}/reject`,"PUT",{remarks:r});toast("Rejected");show()},
+ async activate(id){await api(`/api/users/${id}/activate`,"PUT");toast("User activated");show()},
+ async deactivate(id){await api(`/api/users/${id}/deactivate`,"PUT");toast("User deactivated");show()},
+ toggleReg(){S.reg=!S.reg;login()}
+};
+const guard=fn=>fn.catch(e=>toast(e.message));
+document.addEventListener("submit",e=>{const a=e.target.dataset.act;if(!a)return;e.preventDefault();guard(ACT[a](vals(e.target)))});
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.id==="out"){S.token=null;login()}
+  else if(b.dataset.tab){S.tab=b.dataset.tab;show()}
+  else if(b.dataset.role){S.role=b.dataset.role;S.reg=false;login()}
+  else if(b.dataset.do){guard(Promise.resolve(DO[b.dataset.do](b.dataset.id)))}
+});
+document.addEventListener("change",e=>{
+  if(e.target.id==="flt"){S.filter=e.target.value;show()}
+  else if(e.target.dataset.tx){guard(api(`/api/monitoring/transactions/${e.target.dataset.tx}/status`,"PUT",{status:e.target.value}).then(()=>{toast("Status updated");show()}))}
+});
+login();
+</script>
+</body>
+</html>
