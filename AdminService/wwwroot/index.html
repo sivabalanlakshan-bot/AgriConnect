@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Service | AgriConnect</title>
+<style>
+:root {
+  --bg: #edf2f4;
+  --surface: #ffffff;
+  --ink: #13262e;
+  --muted: #5b6b60;
+  --line: #d1dde2;
+  --brand: #1d5568;
+  --brand-ink: #ffffff;
+  --accent: #e8913a;
+  --field-a: #2d6a7f;
+  --field-b: #3a7d93;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101713;
+    --surface: #17211b;
+    --ink: #e8efe9;
+    --muted: #9fb0a5;
+    --line: #2a3a2f;
+    --brand: #7cc4da;
+    --brand-ink: #0c130f;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  line-height: 1.55;
+}
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+header.top { border-bottom: 1px solid var(--line); }
+header.top .wrap { display: flex; align-items: center; justify-content: space-between; padding-top: 16px; padding-bottom: 16px; gap: 16px; }
+.brand { font-family: Georgia, "Times New Roman", serif; font-weight: 700; font-size: 1.1rem; letter-spacing: .01em; }
+.status { display: inline-flex; align-items: center; gap: 8px; font-size: .9rem; color: var(--muted); }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+.status.ok .dot { background: #2e9d4f; box-shadow: 0 0 0 4px rgba(46,157,79,.18); }
+.status.down .dot { background: #c0392b; }
+.hero { display: grid; grid-template-columns: 1.15fr .85fr; gap: 40px; align-items: center; padding: 56px 0 48px; }
+h1 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 1.08; margin: 0 0 16px; letter-spacing: -.01em; }
+.lead { font-size: 1.1rem; color: var(--muted); max-width: 46ch; margin: 0 0 28px; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.btn { display: inline-block; padding: 12px 20px; border-radius: 8px; font-weight: 600; text-decoration: none; border: 1px solid var(--brand); }
+.btn.primary { background: var(--brand); color: var(--brand-ink); }
+.btn.ghost { color: var(--ink); border-color: var(--line); background: var(--surface); }
+.btn:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.field {
+  aspect-ratio: 1 / 0.82;
+  border-radius: 14px;
+  background:
+    repeating-linear-gradient(100deg, var(--field-a) 0 22px, var(--field-b) 22px 44px);
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+.field .port {
+  position: absolute; left: 18px; bottom: 16px;
+  background: var(--surface); color: var(--ink);
+  border-radius: 10px; padding: 10px 16px;
+  font-family: Georgia, serif; font-size: 1.9rem; font-weight: 700; line-height: 1;
+}
+.field .port small { display: block; font-family: system-ui, sans-serif; font-size: .78rem; font-weight: 500; color: var(--muted); margin-bottom: 6px; }
+.field .sun { position: absolute; right: 22px; top: 20px; width: 46px; height: 46px; border-radius: 50%; background: var(--accent); }
+section.routes { padding: 8px 0 56px; }
+h2 { font-family: Georgia, serif; font-size: 1.5rem; margin: 0 0 6px; }
+.sub { color: var(--muted); margin: 0 0 20px; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+table { width: 100%; border-collapse: collapse; min-width: 640px; }
+th, td { text-align: left; padding: 14px 18px; vertical-align: top; }
+th { font-size: .85rem; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--line); }
+tr + tr td { border-top: 1px solid var(--line); }
+td.path { font-family: ui-monospace, Consolas, monospace; font-size: .92rem; white-space: nowrap; }
+.tag { display: inline-block; white-space: nowrap; padding: 2px 10px; border-radius: 999px; font-size: .8rem; font-weight: 600; border: 1px solid var(--line); }
+.tag.open { color: #8a5a00; border-color: var(--accent); }
+.tag.locked { color: var(--brand); border-color: var(--brand); }
+footer { border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+footer .wrap { padding-top: 18px; padding-bottom: 28px; }
+@media (max-width: 760px) {
+  .hero { grid-template-columns: 1fr; padding-top: 36px; }
+  .field { aspect-ratio: 16 / 9; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">AgriConnect</div>
+    <div class="status" id="status" role="status" aria-live="polite"><span class="dot"></span><span id="status-text">Checking service</span></div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="hero">
+    <div>
+      <h1>Admin Service</h1>
+      <p class="lead">Manage user accounts, watch platform activity and transactions, and read the numbers behind AgriConnect.</p>
+      <div class="actions">
+        <a class="btn primary" href="/scalar">Open API docs</a>
+        <a class="btn ghost" href="/openapi/v1.json">View OpenAPI file</a>
+      </div>
+    </div>
+    <div class="field" aria-hidden="true">
+      <div class="sun"></div>
+      <div class="port"><small>Running on port</small><span id="port-value">&nbsp;</span></div>
+    </div>
+  </div>
+  <section class="routes">
+    <h2>What this service offers</h2>
+    <p class="sub">Every route sits under <code>/api</code>. Routes marked Token needed require a login token.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Area</th><th>Route</th><th>What it does</th><th>Access</th></tr></thead>
+        <tbody>
+          <tr><td>Login</td><td class="path">/api/auth/register, /api/auth/login</td><td>Create an admin account and get a token</td><td><span class="tag open">Open</span></td></tr>
+          <tr><td>Users</td><td class="path">/api/users</td><td>Add users, filter by role, activate or deactivate</td><td><span class="tag locked">Token needed</span></td></tr>
+          <tr><td>Monitoring</td><td class="path">POST /api/monitoring/activity</td><td>Other services log what happened</td><td><span class="tag open">Open</span></td></tr>
+          <tr><td>Monitoring</td><td class="path">POST /api/monitoring/transactions</td><td>Other services record a supply transaction</td><td><span class="tag open">Open</span></td></tr>
+          <tr><td>Monitoring</td><td class="path">GET /api/monitoring/...</td><td>Read activity and transactions, update transaction status</td><td><span class="tag locked">Token needed</span></td></tr>
+          <tr><td>Analytics</td><td class="path">/api/analytics/summary</td><td>Users by role, transactions by status, totals</td><td><span class="tag locked">Token needed</span></td></tr>
+          <tr><td>Overview</td><td class="path">/api/dashboard</td><td>Headline numbers and recent activity</td><td><span class="tag locked">Token needed</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<footer>
+  <div class="wrap">Admin Service &middot; CSE5203 Service Oriented Computing &middot; Own database, own login</div>
+</footer>
+<script>
+(function () {
+  var portEl = document.getElementById("port-value");
+  portEl.textContent = window.location.port || "80";
+  var box = document.getElementById("status");
+  var text = document.getElementById("status-text");
+  fetch("/openapi/v1.json", { cache: "no-store" })
+    .then(function (r) {
+      if (!r.ok) { throw new Error("bad status"); }
+      box.className = "status ok";
+      text.textContent = "Service is running";
+    })
+    .catch(function () {
+      box.className = "status down";
+      text.textContent = "API docs not reachable";
+    });
+})();
+</script>
+</body>
+</html>
