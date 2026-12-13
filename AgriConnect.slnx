@@ -3,4 +3,5 @@
     <Project Path="OfficerService/AgriConnect.csproj" />
   </Folder>
   <Project Path="AdminService/AdminService.csproj" />
+  <Project Path="ClientApp/ClientApp.csproj" />
 </Solution>
