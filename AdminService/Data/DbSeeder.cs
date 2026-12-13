@@ -95,6 +95,12 @@ public static class DbSeeder
             Details = a.Details,
             CreatedAt = DateTime.UtcNow.AddDays(-a.DaysAgo).AddHours(-a.HoursAgo)
         }));
+        
+        foreach (var u in context.ManagedUsers.Local.ToList())
+         {
+    if (context.ManagedUsers.Any(x => x.Role == u.Role && x.ExternalUserId == u.ExternalUserId))
+        context.Entry(u).State = Microsoft.EntityFrameworkCore.EntityState.Detached;
+         }
 
         context.SaveChanges();
     }

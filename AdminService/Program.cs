@@ -12,9 +12,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddCors(options =>
     options.AddDefaultPolicy(policy =>
-        policy.WithOrigins("http://localhost:5300")
+        policy.WithOrigins("http://localhost:5300", "http://127.0.0.1:5300")
               .AllowAnyHeader()
               .AllowAnyMethod()));
+
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -51,17 +52,18 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
+app.UseCors();
+
 if (app.Environment.IsDevelopment())
 {
+    using var scope = app.Services.CreateScope();
+    DbSeeder.Run(scope.ServiceProvider.GetRequiredService<AdminDbContext>());
     app.MapOpenApi();
     app.MapScalarApiReference();
 }
 
 app.UseDefaultFiles();
 app.UseStaticFiles();
-
-//app.UseHttpsRedirection();
-app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
