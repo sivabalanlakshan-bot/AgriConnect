@@ -7,4 +7,5 @@
   </Folder>
   <Project Path="AdminService/AdminService.csproj" />
   <Project Path="ClientApp/ClientApp.csproj" />
+  <Project Path="SupplierService/SupplierService.csproj" />
 </Solution>
