@@ -483,3 +483,9 @@ $RECYCLE.BIN/
 
 [Bb]in/
 [Oo]bj/
+
+node_modules/
+dist/
+
+node_modules/
+dist/
