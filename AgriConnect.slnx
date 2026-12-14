@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/Backend/">
+    <Project Path="Backend/FarmerService/FarmerService.csproj" />
+  </Folder>
   <Folder Name="/OfficerService/">
     <Project Path="OfficerService/AgriConnect.csproj" />
   </Folder>
